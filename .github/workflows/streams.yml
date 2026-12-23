@@ -1,0 +1,38 @@
+# Once a week, tests every stream again: drops ones that died, adds new ones, then republishes.
+name: Recheck channels
+on:
+  schedule:
+    - cron: '41 9 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: streams
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run recheck
+      - run: npm run data
+      - run: npm run art -- --logos-only
+      - run: npm test
+      - name: Save the refreshed channel list
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add seed
+          git diff --cached --quiet && exit 0
+          git commit -m 'Refresh the channel list'
+          git pull --rebase
+          git push
+      - run: gh workflow run site.yml
+        env:
+          GH_TOKEN: ${{ github.token }}

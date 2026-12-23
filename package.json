@@ -1,0 +1,27 @@
+{
+  "name": "rabbit-ears",
+  "private": true,
+  "type": "module",
+  "version": "2.0.0",
+  "description": "A living-room TV guide and player for free live channels.",
+  "scripts": {
+    "data": "node tools/build-data.mjs",
+    "art": "node tools/build-art.mjs",
+    "build": "node tools/build-site.mjs",
+    "dev": "node tools/dev.mjs",
+    "test": "node --test tools/test/*.test.mjs",
+    "verify": "node tools/verify.mjs",
+    "recheck": "node tools/update-seed.mjs"
+  },
+  "dependencies": {
+    "@preact/signals": "2.12.0",
+    "hls.js": "1.7.5",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/mona-sans": "5.3.1",
+    "esbuild": "0.28.2",
+    "jsqr": "1.4.0",
+    "sharp": "0.35.6"
+  }
+}

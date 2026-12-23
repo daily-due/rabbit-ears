@@ -1,0 +1,56 @@
+# Rebuilds the guide and publishes the site: after every change, and every three hours.
+name: Publish
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: Fetch pictures prepared earlier
+        id: kept
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache
+          key: pictures-${{ steps.day.outputs.day }}
+          restore-keys: pictures-
+      - run: npm run data
+      - run: npm run art
+      - run: npm run build
+      # A bad build stops here and the last good site stays up.
+      - run: npm run verify
+      - name: Keep the pictures for next time
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .cache
+          key: pictures-${{ steps.day.outputs.day }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5
