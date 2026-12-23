@@ -13,5 +13,5 @@ http.createServer((q, s) => {
   if (!f.startsWith(path.resolve('dist')) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); s.end('Not found'); return; }
   const type = TYPES[path.extname(f)] || 'application/octet-stream', b = fs.readFileSync(f), zip = /text|json|svg|manifest/.test(type) && /gzip/.test(q.headers['accept-encoding'] || '');
   s.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache', 'access-control-allow-origin': '*', ...(zip ? { 'content-encoding': 'gzip' } : {}) }); s.end(zip ? zlib.gzipSync(b) : b);
-}).listen(port, () => console.log(`http://localhost:${port}${base}`));
+}).listen(port, 'localhost', () => console.log(`http://localhost:${port}${base}`));
 if (process.argv.includes('--watch')) { const { app } = await import('./build-site.mjs'); let t; for (const d of ['src', 'public']) fs.watch(d, { recursive: true }, () => { clearTimeout(t); t = setTimeout(() => app().catch(e => console.error(e.message)), 120); }); }
