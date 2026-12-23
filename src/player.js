@@ -20,6 +20,8 @@ export const hasCaptions = signal(false);
 export const lineup = signal(null);          // {label, ids} the list being surfed, or null for everything
 export const channel = computed(() => { rev.value; return channels.get(chan.value) || null; });
 export const showing = computed(() => at(channel.value, now.value));
+/** What channel up and down moves through, which is also what the full-screen list shows. */
+export const dial = computed(() => (lineup.value?.ids.map(id => channels.get(id)) || visible.value).filter(c => c?.u.length));
 
 let Hls = null, hls = null, ticket = 0, deadline = 0, source = 0, medicine = 0, moved = 0, lastTime = -1, since = 0;
 export const hlsReady = import('hls.js').then(m => { Hls = m.default; return Hls; });
@@ -129,7 +131,7 @@ setInterval(() => { if (phase.peek() === 'live') settle(); else since = Date.now
 export const retry = () => { const c = wanted(); if (c) c.k === 'p' && !c.u.length ? tune(c.id) : plug(c, 0); };
 export const flipBack = () => { if (before && before !== chan.peek()) tune(before); else toast('No earlier channel yet'); };
 export function step(n) {
-  const ids = (lineup.peek()?.ids || visible.peek().filter(c => c.u.length).map(c => c.id)).filter(id => channels.get(id)?.u.length); if (!ids.length) return;
+  const ids = dial.peek().map(c => c.id); if (!ids.length) return;
   const i = ids.indexOf(chan.peek()); tune(ids[(i < 0 ? 0 : i + n + ids.length) % ids.length]);
 }
 export function surprise() {
