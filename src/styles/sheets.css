@@ -1,4 +1,4 @@
-html.held { overflow: hidden; }
+html.held { overflow: hidden; } .held body { padding-right: var(--bar); } .held .dock { margin-right: var(--bar); }
 .veil { position: fixed; inset: 0; z-index: 70; background: #04101599; animation: fade .18s; } @keyframes fade { from { opacity: 0; } }
 .sheet { position: absolute; inset: 0 0 0 auto; width: min(36rem, 100%); overflow: auto; overscroll-behavior: contain; padding: 1.6rem 1.75rem 3rem; background: #0e2730; box-shadow: -1rem 0 4rem #000a; animation: in .28s var(--ease); } .sheet:focus-visible { outline: none; } @keyframes in { from { transform: translateX(3rem); opacity: 0; } }
 .sheet-x { position: sticky; top: 0; z-index: 3; margin: -.6rem -.75rem -2.15rem auto; background: #0b1d24d9; } .sheet-art { margin: -3.75rem -1.75rem 1.2rem; aspect-ratio: 16/9; } .sheet > .sheet-x + :is(h1, .sheet-ch) { padding-right: 3rem; }

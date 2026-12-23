@@ -13,12 +13,20 @@ import { qr, qrPath } from '../qr.js';
 
 export const picker = signal(null);   // set while choosing a channel for the split screen
 
-function Sheet({ label, children, wide }) {
-  const el = useRef();
-  useEffect(() => {
-    const was = document.activeElement; (el.current.querySelector('.acts .btn.main:not(:disabled)') || el.current).focus({ preventScroll: true }); document.documentElement.classList.add('held');
+/** While a panel is open, Tab stays inside it and the page behind keeps still. */
+function useHold(el) {
+  useLayoutEffect(() => {
+    const root = document.documentElement; root.style.setProperty('--bar', `${innerWidth - root.clientWidth}px`); root.classList.add('held');   // the scrollbar's width, so nothing shifts when it goes
     const trap = e => { if (e.key !== 'Tab') return; const f = [...el.current.querySelectorAll('button:not(:disabled),a,input,textarea,select')].filter(x => x.offsetParent); if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } };
-    addEventListener('keydown', trap); return () => { removeEventListener('keydown', trap); document.documentElement.classList.remove('held'); was?.focus?.({ preventScroll: true }); };
+    addEventListener('keydown', trap); return () => { removeEventListener('keydown', trap); root.classList.remove('held'); };
+  }, []);
+}
+
+function Sheet({ label, children, wide }) {
+  const el = useRef(); useHold(el);
+  useEffect(() => {
+    const was = document.activeElement; (el.current.querySelector('.acts .btn.main:not(:disabled)') || el.current).focus({ preventScroll: true });
+    return () => was?.focus?.({ preventScroll: true });
   }, []);
   return <div class="veil" onClick={e => e.target === e.currentTarget && close()}><div class={cx('sheet', wide && 'wide')} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={el}><button type="button" class="iconbtn sheet-x" aria-label="Close" onClick={close}><Icon n="close" /></button>{children}</div></div>;
 }
@@ -77,7 +85,7 @@ function AddSheet({ code }) {
 }
 
 function Find() {
-  const [q, setQ] = useState(''), [i, setI] = useState(0), box = useRef(), res = useRef(); minute.value; rev.value; const f = fold(q), t = now.peek(), choosing = picker.value;
+  const [q, setQ] = useState(''), [i, setI] = useState(0), box = useRef(), res = useRef(), panel = useRef(); useHold(panel); minute.value; rev.value; const f = fold(q), t = now.peek(), choosing = picker.value;
   useLayoutEffect(() => box.current.focus(), []);
   useEffect(() => { loadWorld().catch(() => {}); return () => { picker.value = null; }; }, []); useEffect(() => setI(0), [f]);
   const found = useMemo(() => {
@@ -96,7 +104,7 @@ function Find() {
   const press = async x => { if (x.s) go(route.peek().page, route.peek().arg, { show: x.s.k }); else if (x.c) take(x.c); else if (x.p) x.p.s <= now.peek() ? take(x.p.c) : go(route.peek().page, route.peek().arg, { show: x.p.k, at: `${x.p.c.id}|${x.p.s}` }); else { await land(x.w[0]); const c = channels.get(x.w[1]); if (c) take(c); } };
   const key = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); const n = Math.min(items.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1))); setI(n); requestAnimationFrame(() => res.current.querySelector('.sel')?.scrollIntoView({ block: 'nearest' })); } else if (e.key === 'Enter' && items[i]) { e.preventDefault(); press(items[i]); } };
   let head = ''; const title = x => x.s ? 'Shows' : x.p ? 'Episodes' : x.w ? 'Other countries' : found ? 'Channels' : choosing ? 'Good places to start' : 'Try one of these';
-  return <div class="veil finder" onClick={e => e.target === e.currentTarget && close()}><div class="find-box" role="dialog" aria-modal="true" aria-label="Search" onKeyDown={key}>
+  return <div class="veil finder" onClick={e => e.target === e.currentTarget && close()}><div class="find-box" role="dialog" aria-modal="true" aria-label="Search" ref={panel} onKeyDown={key}>
     <label class="find-in"><Icon n="search" /><input ref={box} type="search" value={q} onInput={e => setQ(e.currentTarget.value)} placeholder={choosing ? 'Choose a channel to add' : 'A show, a channel or a number'} aria-label="Search" autocomplete="off" spellcheck={false} enterkeyhint="search" /><button type="button" class="iconbtn" aria-label="Close search" onClick={close}><Icon n="close" /></button></label>
     <div class="find-out" ref={res} role="group" aria-label="Results">{items.map((x, j) => { const h = title(x), hd = h !== head ? <h3>{head = h}</h3> : null; let row;
       if (x.s) { const n = best(x.s.k, t); row = <><span class="mini"><Art a={x.s.a} c={n?.c} title="" /></span><span><b>{x.s.t}</b><span class={n && n.s <= t ? 'live' : ''}>{n ? `${n.s <= t ? 'On now' : when(n.s)}, ${n.c.n}` : ''}</span></span></>; }
